@@ -71,7 +71,7 @@ export function isBlockedAddress(address) {
 }
 
 /**
- * Create a fetch function that returns `{ status, statusText, ok, url, body }`.
+ * Create a fetch function that returns `{ status, statusText, ok, url, redirected, body }`.
  *
  * Options (mainly for tests):
  * - allowLocal: skip the address checks (scheme checks and the hop limit still apply).
@@ -189,6 +189,7 @@ export function createSafeFetch({
         statusText: res.statusMessage || "",
         ok: res.statusCode >= 200 && res.statusCode < 300,
         url: current.href,
+        redirected: hop > 0,
         body,
       };
     }

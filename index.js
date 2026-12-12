@@ -143,7 +143,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         }
 
         htmlContent = response.body;
-        pageUrl = url;
+        // After a redirect, report where the content actually came from
+        pageUrl = response.redirected ? response.url : url;
         pageTitle = extractTitle(htmlContent);
         console.error(`Extracted title: ${pageTitle}`);
       }

@@ -15,6 +15,11 @@ describe("HTML to Markdown MCP Server", () => {
   before(async () => {
     // Start a local HTTP server for URL fetch tests
     httpServer = createServer((req, res) => {
+      if (req.url === "/redirect") {
+        res.writeHead(302, { Location: "/final" });
+        res.end();
+        return;
+      }
       res.writeHead(200, { "Content-Type": "text/html" });
       res.end("<html><head><title>Test Page</title></head><body><h1>Hello from local server</h1><p>Test content</p></body></html>");
     });
@@ -128,6 +133,26 @@ describe("HTML to Markdown MCP Server", () => {
 
       assert.ok(result.content[0].text.includes("**Source:**"));
       assert.ok(result.content[0].text.includes("**Saved:**"));
+    });
+
+    it("should show the final URL as the source after a redirect", async () => {
+      const result = await client.callTool({
+        name: "html_to_markdown",
+        arguments: { url: `http://127.0.0.1:${httpPort}/redirect` },
+      });
+
+      const text = result.content[0].text;
+      assert.ok(text.includes(`**Source:** http://127.0.0.1:${httpPort}/final\n`), text);
+    });
+
+    it("should show the URL as given when there is no redirect", async () => {
+      const result = await client.callTool({
+        name: "html_to_markdown",
+        arguments: { url: `http://127.0.0.1:${httpPort}` },
+      });
+
+      const text = result.content[0].text;
+      assert.ok(text.includes(`**Source:** http://127.0.0.1:${httpPort}\n`), text);
     });
 
     it("should not include metadata when disabled", async () => {
