@@ -1,7 +1,7 @@
 {
   "name": "html-to-markdown",
   "description": "Convert HTML to Markdown using Turndown.js. Fetch web pages and extract clean, readable markdown content.",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "author": {
     "name": "levz0r",
     "email": "hi@lev.engineer"
@@ -14,7 +14,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "html-to-markdown-mcp@1.0.5"
+        "html-to-markdown-mcp@1.0.6"
       ]
     }
   }
