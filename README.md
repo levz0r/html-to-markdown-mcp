@@ -393,11 +393,16 @@ npm run release:major --otp=<code>
 By default, the server blocks URL requests to private and internal network addresses to prevent [Server-Side Request Forgery (SSRF)](https://owasp.org/www-community/attacks/Server-Side_Request_Forgery) attacks. This includes:
 
 - Loopback addresses (`127.0.0.0/8`, `::1`)
-- Private networks (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`)
-- Link-local / cloud metadata endpoints (`169.254.0.0/16`)
+- Private networks (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`)
+- Link-local / cloud metadata endpoints (`169.254.0.0/16`, `fe80::/10`)
+- Carrier-grade NAT, unspecified, multicast and reserved ranges (`100.64.0.0/10`, `0.0.0.0/8`, `224.0.0.0/4`, `240.0.0.0/4`)
+- IPv6 addresses that embed IPv4 (IPv4-mapped `::ffff:0:0/96`, NAT64 `64:ff9b::/96`)
 - Non-HTTP(S) schemes (`file://`, `ftp://`, etc.)
 
-DNS resolution is checked to prevent bypass via hostnames that resolve to private IPs.
+The checks apply to every request the server makes:
+
+- **Redirects are followed manually** (at most 5 hops), and every hop is validated again, so a public URL cannot redirect to an internal address.
+- **Host names are resolved once per connection**, every returned address is checked, and the connection is made only to the checked addresses. This prevents bypass via host names that resolve to private IPs, including DNS rebinding.
 
 ### Allowing Local Network Access
 
