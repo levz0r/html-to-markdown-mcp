@@ -2,6 +2,9 @@
 test/
 *.test.js
 
+# Release tooling
+scripts/
+
 # CI/CD
 .github/
 

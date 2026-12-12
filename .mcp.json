@@ -2,7 +2,7 @@
   "mcpServers": {
     "html-to-markdown": {
       "command": "node",
-      "args": ["${CLAUDE_PLUGIN_ROOT}/index.js"]
+      "args": ["index.js"]
     }
   }
 }

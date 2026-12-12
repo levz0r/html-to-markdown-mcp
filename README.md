@@ -74,7 +74,7 @@ This project can also be installed as a Claude Code plugin, which bundles the MC
 
 ```bash
 /plugin marketplace add levz0r/html-to-markdown-mcp
-/plugin install html-to-markdown@levz0r/html-to-markdown-mcp
+/plugin install html-to-markdown@levz0r
 ```
 
 **Or enable for your team** by adding to your project's `.claude/settings.json`:
@@ -82,7 +82,7 @@ This project can also be installed as a Claude Code plugin, which bundles the MC
 ```json
 {
   "extraKnownMarketplaces": {
-    "levz0r/html-to-markdown-mcp": {
+    "levz0r": {
       "source": {
         "source": "github",
         "repo": "levz0r/html-to-markdown-mcp"
@@ -90,7 +90,7 @@ This project can also be installed as a Claude Code plugin, which bundles the MC
     }
   },
   "enabledPlugins": {
-    "html-to-markdown@levz0r/html-to-markdown-mcp": true
+    "html-to-markdown@levz0r": true
   }
 }
 ```
