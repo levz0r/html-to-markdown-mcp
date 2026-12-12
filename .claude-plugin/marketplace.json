@@ -1,0 +1,17 @@
+{
+  "name": "levz0r",
+  "owner": {
+    "name": "levz0r",
+    "email": "hi@lev.engineer"
+  },
+  "metadata": {
+    "description": "Claude Code plugins by levz0r"
+  },
+  "plugins": [
+    {
+      "name": "html-to-markdown",
+      "source": "./",
+      "description": "Convert HTML to Markdown using Turndown.js. Fetch web pages and extract clean, readable markdown content."
+    }
+  ]
+}
