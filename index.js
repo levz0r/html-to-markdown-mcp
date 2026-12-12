@@ -10,89 +10,20 @@ import TurndownService from "turndown";
 import { writeFile, readFile } from "fs/promises";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
-import { lookup } from "dns/promises";
-
-// SSRF protection: validate URLs before fetching (CWE-918)
-const BLOCKED_IP_RANGES = [
-  // Loopback
-  { prefix: "127.", mask: null },
-  // IPv6 loopback
-  { exact: "::1" },
-  // Link-local (cloud metadata endpoints like 169.254.169.254)
-  { prefix: "169.254.", mask: null },
-  // RFC 1918 private ranges
-  { prefix: "10.", mask: null },
-  { prefix: "172.", min: 16, max: 31 }, // 172.16.0.0 - 172.31.255.255
-  { prefix: "192.168.", mask: null },
-  // IPv6 private/link-local
-  { prefix: "fe80:", mask: null },
-  { prefix: "fc00:", mask: null },
-  { prefix: "fd", mask: null },
-  // Unspecified
-  { exact: "0.0.0.0" },
-  { exact: "::" },
-];
-
-function isPrivateIP(ip) {
-  for (const range of BLOCKED_IP_RANGES) {
-    if (range.exact && ip === range.exact) return true;
-    if (range.prefix && ip.startsWith(range.prefix)) {
-      if (range.min !== undefined) {
-        const secondOctet = parseInt(ip.split(".")[1], 10);
-        if (secondOctet >= range.min && secondOctet <= range.max) return true;
-      } else {
-        return true;
-      }
-    }
-  }
-  return false;
-}
+import { createSafeFetch } from "./safe-fetch.js";
 
 // Allow private network access via --allow-local flag or ALLOW_LOCAL_NETWORK=true env var
 const allowLocalNetwork = process.argv.includes("--allow-local") ||
   process.env.ALLOW_LOCAL_NETWORK === "true";
 
-async function validateUrl(urlString) {
-  let parsed;
-  try {
-    parsed = new URL(urlString);
-  } catch {
-    throw new Error("Invalid URL format");
-  }
-
-  // Only allow http and https schemes
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    throw new Error(`URL scheme '${parsed.protocol.slice(0, -1)}' is not allowed. Only http and https are supported.`);
-  }
-
-  // Resolve hostname to IP and check against blocked ranges (unless opted out)
-  if (!allowLocalNetwork) {
-    const hostname = parsed.hostname;
-
-    // Check if hostname is already an IP literal
-    if (isPrivateIP(hostname)) {
-      throw new Error("URLs pointing to private or internal network addresses are not allowed. Use --allow-local flag to permit local network access.");
-    }
-
-    // DNS resolution check
-    try {
-      const { address } = await lookup(hostname);
-      if (isPrivateIP(address)) {
-        throw new Error("URLs pointing to private or internal network addresses are not allowed. Use --allow-local flag to permit local network access.");
-      }
-    } catch (err) {
-      if (err.message.includes("not allowed")) throw err;
-      throw new Error(`Could not resolve hostname: ${hostname}`);
-    }
-  }
-
-  return parsed;
-}
-
 // Get package version for user-agent
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const pkg = JSON.parse(await readFile(resolve(__dirname, "package.json"), "utf-8"));
 const USER_AGENT = `html-to-markdown-mcp/${pkg.version} (+https://github.com/levz0r/html-to-markdown-mcp/blob/master/bot.txt)`;
+
+// SSRF protection (CWE-918): every redirect hop is validated and sockets connect
+// only to addresses that passed the check. See safe-fetch.js.
+const safeFetch = createSafeFetch({ allowLocal: allowLocalNetwork, userAgent: USER_AGENT });
 
 // Create MCP server
 const server = new Server(
@@ -204,19 +135,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
       // If URL is provided, validate and fetch the HTML
       if (url) {
-        await validateUrl(url);
         console.error(`Fetching HTML from: ${url}`);
-        const response = await fetch(url, {
-          headers: {
-            "User-Agent": USER_AGENT,
-          },
-        });
+        const response = await safeFetch(url);
 
         if (!response.ok) {
           throw new Error(`Failed to fetch URL: ${response.status} ${response.statusText}`);
         }
 
-        htmlContent = await response.text();
+        htmlContent = response.body;
         pageUrl = url;
         pageTitle = extractTitle(htmlContent);
         console.error(`Extracted title: ${pageTitle}`);
